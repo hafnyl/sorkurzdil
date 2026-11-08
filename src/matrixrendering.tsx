@@ -8,6 +8,7 @@ import { cameraMode } from './config.ts';
 import { CORoffsets, piece } from './pieces.ts'
 import { tileModel } from './tilemodels.ts';
 import { movementReport } from './movementmanager.ts';
+import musicManager from './musicmanager.ts';
 
 const dither2 = tileModel.dither2()
 
@@ -661,6 +662,9 @@ export default class MatrixRendering {
 
         this.flags.piecechange = false;
         this.flags.justspinned = false;
+
+        musicManager.alerting = 2 - 2 / (Math.max(this.Danger()[0],0) + 1)
+        musicManager.update()
     }
 
     constructor(_gameManager:gameManager,canvas:HTMLCanvasElement){

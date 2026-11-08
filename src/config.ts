@@ -46,10 +46,20 @@ export const simpleScoringSystems = Object.freeze({
     }
 })
 
-export type attackingSystem = (_game:game,piecejustplaced:piece,lines:number,spin:boolean,mini:boolean,immobile:boolean)=>number;
+//export type attackingSystem = (_game:game,piecejustplaced:piece,lines:number,spin:boolean,mini:boolean,immobile:boolean)=>number;
 
-export const attackingSystems = Object.freeze({
-    "guideline":function(_game:game,_piece:piece,lines:number,spin:boolean,mini:boolean,_immobile:boolean){
+export enum attackingSystem{
+    none,
+    guideline,
+    qp2,
+    sulfir,
+}
+
+export const attackingFunctions:{[key:number]:((_game:game,piecejustplaced:piece,lines:number,spin:boolean,mini:boolean,immobile:boolean)=>number)} = Object.freeze({
+    [attackingSystem.none]:function(){
+        return 0
+    },
+    [attackingSystem.guideline]:function(_game:game,_piece:piece,lines:number,spin:boolean,mini:boolean,_immobile:boolean){
         var attack = 0
 
         if(lines > 0 && !spin){
@@ -83,7 +93,7 @@ export const attackingSystems = Object.freeze({
 
         return attack
     },
-    "qp2":function(_game:game,_piece:piece,lines:number,spin:boolean,_mini:boolean,_immobile:boolean){
+    [attackingSystem.qp2]:function(_game:game,_piece:piece,lines:number,spin:boolean,_mini:boolean,_immobile:boolean){
         var attack = 0
 
         if(lines > 0){
@@ -108,7 +118,8 @@ export const attackingSystems = Object.freeze({
                 attack += Math.floor(_game.combo / 2);
         }
 
-        attack += _game.backto
+        if(lines >= 4 || spin || _mini)
+            attack += _game.backto
 
         return attack
     }
@@ -405,6 +416,7 @@ export class boardConfig{
 
 export class gameConfig{
     name="default";
+    music="sulphur";
 
     matrixConfig=new matrixConfig();
     boardConfig =new boardConfig();
@@ -429,7 +441,7 @@ export class gameConfig{
 
     simplescoring:simplescoring = simpleScoringSystems.guideline;
     levelscore = true;
-    attacking:attackingSystem = attackingSystems.guideline;
+    attacking:attackingSystem = attackingSystem.guideline;
     spinDetection:spinDetection = spinDetection.sorkurzdil;
     roundingtype:roundingType=roundingTypes.rounddown;
 

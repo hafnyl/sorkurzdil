@@ -141,6 +141,15 @@ export class rendering {
         }
     }
 
+    NameB2B(backto:number){
+        if(backto==0)
+            return ""
+        var o = "B "
+        for (let i = 0; i < backto; i++)
+            o = "B2" + o
+        return o
+    }
+
     NameLineClear(piecejustplaced:piece,lines:number,spin:boolean,mini:boolean,immobile:boolean,lodge:boolean,morph:boolean){
         const clearname = clearNames[Math.min(lines,clearNames.length)];
         const somspin = spin || immobile || mini;
@@ -216,6 +225,7 @@ export class rendering {
     pcalertexpiretime = 1000
     breakalertexpiretime = 2000
 
+    /**return true if we need to keep rerendering this alert every frame */
     DrawLineClearAlert(_alert:lineclearalert){
         const _drawnMatrix = this.matrixRenderer.drawnMatrix();
 
@@ -223,6 +233,7 @@ export class rendering {
 
         if(!_alert.spin && !_alert.immobile && !_alert.mini && _alert.lines === 0) return false
 
+        const b2b = this.NameB2B(_alert.b2b)
         const [lineclearname, lineclearcolour] = this.NameLineClear(_alert.piecejustplaced,_alert.lines,_alert.spin,_alert.mini,_alert.immobile,_alert.lodge,_alert.morph)
         
         if(_alert.lines < 23){
@@ -236,7 +247,7 @@ export class rendering {
             this.ctx.letterSpacing = ((1 - (t - 1)**2) * 32) + "px"
             this.ctx.textAlign = "end"; 
             this.ctx.fillText(
-                lineclearname,
+                b2b + lineclearname,
                 -_drawnMatrix.x/2
                 -this.boardtextmargin,
                 -_drawnMatrix.y/2
@@ -246,9 +257,9 @@ export class rendering {
         }
         else{
             if(_alert.lines < 24)
-                this.AlertText(lineclearname,colour3.fromHex(lineclearcolour),5,", 2s infinite linear tsuki",true)
+                this.AlertText(b2b + lineclearname,colour3.fromHex(lineclearcolour),5,", 2s infinite linear tsuki",true)
             else
-                this.AlertText(lineclearname,colour3.fromHex(lineclearcolour),6,", 2s infinite linear kruxxdd",true)
+                this.AlertText(b2b + lineclearname,colour3.fromHex(lineclearcolour),6,", 2s infinite linear kruxxdd",true)
             return false
         }
         

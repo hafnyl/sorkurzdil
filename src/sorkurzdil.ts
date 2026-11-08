@@ -1,6 +1,6 @@
 import { levelsGravities, stridenames } from './roms.ts'
 import { clone, colour3, modular, vector2 } from './basics.ts'
-import { difficultlinecleartype, cameraMode, Command, gameConfig, garbagePacket, levelling, simplescoring, userConfig, wavetype, b2btype } from './config.ts';
+import { difficultlinecleartype, cameraMode, Command, gameConfig, garbagePacket, levelling, simplescoring, userConfig, wavetype, b2btype, attackingFunctions } from './config.ts';
 import InputManager from './inputmanager.ts'
 import { board, matrix, tile } from './board.ts'
 import MovementManager, { lockReport } from './movementmanager.ts';
@@ -12,6 +12,7 @@ import { MessyLines, StraightsLines } from './garbagelinetypes.ts';
 import { BasePieceGenerator } from './piecechoice.ts';
 import { piece } from './pieces.ts';
 import sfxs, { sfx, playback } from './sfxmanager.ts'
+import musicManager, { music } from './musicmanager.ts';
 
 export class game{
     gameConfig:gameConfig;
@@ -340,6 +341,9 @@ export class gameManager{
                 this.lastCleared = lastCleared;
                 this.lastClearedWarlock = lastClearedWarlock;
             }
+
+            if(magicianbreak || warlockbreak)
+                this.movementManager.clutcheligible = false
         }
 
         if(spin || mini || immobile || lines >= 4){
@@ -517,7 +521,7 @@ export class gameManager{
         //if(lines > 6)
         //    lines = 5
 
-        rawattack += this.game.gameConfig.attacking(this.game,piecejustplaced,lines,spin,mini,immobile)
+        rawattack += attackingFunctions[this.game.gameConfig.attacking](this.game,piecejustplaced,lines,spin,mini,immobile)
 
         var attack = rawattack
         var defense = 0
@@ -643,46 +647,52 @@ export class gameManager{
         this.CalculateScore(piecejustplaced,lines,lr.spin,lr.mini,lr.immobile); // score and attack obviously
         this.Backfire(attack)
 
-        //sound should follow the attack
-        const b2binstrument:3|null = (this.game.backto>1) ? 3 : null
-        console.log(b2binstrument)
-        if(lr.spin || lr.immobile || lr.mini){
-            sfxs.PlayPBobject(sfxs.GetPitch(b2binstrument!==null ? b2binstrument : 5,Math.min(3,lines) as (0|1|2|3)).withvolume(0.6).withspeed(1 / (2 ** (this.game.backto-2))));
-        }else{
-            if(lines >= 4)
-                sfxs.PlayPBobject((b2binstrument!==null ? sfxs.GetPitch(b2binstrument,2) : sfxs.GetSFX(sfx.gunshot1).withvolume(1)).withspeed(4 / (2 ** (lines - 4))).withspeed(1 / (2 ** (this.game.backto-2   ))));
-            else if(lines > 0)
-                sfxs.PlayPBobject(sfxs.GetSFX(sfx.gunshot0).withspeed(8));
-        }
-        const difficultlineclearstatus = this.DifficultLineClear(_game.gameConfig.difficultlinecleartype,piecejustplaced,lines,lr.spin,lr.mini,lr.immobile,pc)
-
-        if(oldb2b > 0 && b2bbreak)
-            sfxs.PlayPBobject(sfxs.GetSFX(sfx.tone).withspeed(8).withvolume(1 - 1 /oldb2b));
-        if(oldcombo > 3 && combobreak)
-            sfxs.PlayPBobject(sfxs.GetSFX(sfx.die).withspeed(2 * Math.min(1,10/(this.game.combo+1))).withvolume(1 - 1 /(oldcombo - 1)));
+        const b2bstatus = this.game.backto
 
         //resume combo handling
         this.game.combo = _game.combo; this.game.ib2b = _game.ib2b; this.game.meter = _game.meter
 
+        //sound should follow the attack
+        const b2binstrument:3|null = (b2bstatus>1) ? 3 : null
+        console.log(b2binstrument)
+        const difficultlineclearstatus = this.DifficultLineClear(_game.gameConfig.difficultlinecleartype,piecejustplaced,lines,lr.spin,lr.mini,lr.immobile,pc)
+        if(lr.spin || lr.immobile || lr.mini){
+            if(b2binstrument)
+                sfxs.PlayPBobject(sfxs.GetPitch(b2binstrument,Math.min(3,lines) as (0|1|2|3)).withvolume(0.8));
+            else
+                sfxs.PlayPBobject(sfxs.GetPitch(6,Math.min(3,lines) as (0|1|2|3)).withduration(0.1).withvolume(0.7));
+        }else if(lines > 0){
+            if(difficultlineclearstatus === true)
+                sfxs.PlayPBobject(new playback("stopwatch.wav"))
+            else
+                sfxs.PlayPBobject(new playback("click"))
+        }
+        sfxs.PlayPBobject(new playback("click"))
+
+        if(oldb2b > 0 && b2bbreak)
+            sfxs.PlayPBobject(sfxs.GetSFX(sfx.tone).withduration(0.1).withvolume((1 - 32 / (oldb2b + 32))*1.2));
+        if(oldcombo > 3 && combobreak)
+            sfxs.PlayPBobject(sfxs.GetSFX(sfx.die).withvolume((1 - 8 /(oldcombo + 7))*0.7));
+
         if(this.game.combo >= 0){
-            const speedmod = Math.min(1,10/(this.game.combo+1))
+            const volumemod = (1 - Math.min(1,4/(this.game.combo+1))) * 0.7
             for (let i = 0; i < 4; i++) {
                 if((this.game.combo & (2**i)) == 0) continue
                 if(difficultlineclearstatus == true)
-                    sfxs.PlayPBobject(sfxs.GetPitch(1,i as (0|1|2|3)).withspeed(speedmod))
+                    sfxs.PlayPBobject(sfxs.GetPitch(1,i as (0|1|2|3)).withvolume(volumemod))
                 else
-                    sfxs.PlayPBobject(sfxs.GetPitch(0,i as (0|1|2|3)).withspeed(speedmod))
+                    sfxs.PlayPBobject(sfxs.GetPitch(0,i as (0|1|2|3)).withvolume(volumemod*0.9))
             }
             if(this.game.combo >= (2**4))
                 if(difficultlineclearstatus == true)
-                    sfxs.PlayPBobject(sfxs.GetPitch(3,0).withspeed(speedmod))
+                    sfxs.PlayPBobject(sfxs.GetPitch(3,0).withvolume(volumemod))
                 else
-                    sfxs.PlayPBobject(sfxs.GetPitch(3,3).withspeed(speedmod))
+                    sfxs.PlayPBobject(sfxs.GetPitch(3,3).withvolume(volumemod))
             if(this.game.combo >= 20)
                 if(difficultlineclearstatus == true)
-                    sfxs.PlayPBobject(sfxs.GetPitch(4,0).withspeed(speedmod))
+                    sfxs.PlayPBobject(sfxs.GetPitch(4,0).withvolume(volumemod))
                 else
-                    sfxs.PlayPBobject(sfxs.GetPitch(4,3).withspeed(speedmod))
+                    sfxs.PlayPBobject(sfxs.GetPitch(4,3).withvolume(volumemod))
         }
 
         this.game.flags.lineclearalerts.push({ //tell renderer we linecleared so they can draw the thing
@@ -695,6 +705,7 @@ export class gameManager{
             lodge:lr.lodge,
             morph:lr.morph,
             combo:this.game.combo,
+            b2b:b2bstatus,
         })
 
         if(lines <= 0 || !this.game.gameConfig.comboBlocking) // garbage related stuff
@@ -941,6 +952,7 @@ export class gameManager{
             if(missionReport.win){
                 this.game.gameFailed = false;
                 this.game.gameOver = true;
+                musicManager.fadeoutpulse(5)
                 return
             }
         }
@@ -949,6 +961,7 @@ export class gameManager{
             const alive = i(this.game)
             if(!alive){
                 this.game.gameOver = true;
+                musicManager.fadeoutpulse(5)
                 this.board.matrix.Die();
                 return
             }
@@ -1004,6 +1017,8 @@ export class gameManager{
                         colour:new colour3(1,1,1)
                     },
                 })
+                if(!musicManager.playing)
+                musicManager.play(music.music[this.game.gameConfig.music])
             }
             else if(lastsecond != thissecond){
                 sfxs.PlayPBobject(sfxs.GetPitch(1,0))

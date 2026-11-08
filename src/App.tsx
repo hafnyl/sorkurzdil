@@ -18,6 +18,8 @@ import { BasePieceGenerator, Fool } from './piecechoice.ts';
 import { tileModels } from './tilemodels.ts';
 import sfxs, { sfx, playback } from './sfxmanager.ts'
 import ImageRenderer, { images } from './imagemanager.ts';
+import musicManager, { music } from './musicmanager.ts';
+import { wait } from '@testing-library/user-event/dist/utils/index';
 
 const FPS = 120;
 
@@ -150,15 +152,16 @@ function UpdateMenu(canvas:HTMLCanvasElement,timestamp:number,deltaTime:number){
   ctx.textAlign = "start"; 
   ctx.font = "bold 128px Bytesized";
   ctx.letterSpacing = Math.sin((timestamp - starttime)/3000)**4 * 128 + "px"
-  ctx.fillText("Sul|fir",400,canvas.height/2-600);
+  ctx.fillText("Sulfir",400,canvas.height/2-600);
 
   ImageRenderer.DrawImage(ctx,images.sulfir,new vector2(canvas.width/2+400,canvas.height/2-500),new vector2(1000,1000))
 }
 
 function OnStart(){
   starttime = Date.now();
-  sfxs.PlayPBobject(sfxs.GetPitch(2,0).withspeed(0.2))
+  sfxs.PlayPBobject(sfxs.GetPitch(2,0).withspeed(0.5))
   //sfxs.PlayPBobject(sfxs.GetSFX(sfx.noise0).withspeed(1))
+  musicManager.play(music.music["sulphur"],true)
 }
 
 var currgameconfig = new gameConfig();
@@ -180,9 +183,14 @@ function App() {
   const [scene,setScene] = useState(scenes.start)
   const [lastScene,setLastScene] = useState(scenes.menu)
 
-  function StartGame(debugus,gamemode?:gameConfig){
+  const [loaded,steloaded] = useState(false)
+  const [loaddebounce,setloaddebounce] = useState(false)
+
+  function StartGame(debugus,gamemode?:gameConfig,resetmusic=true){
     setLastScene(scene)
 
+    if(resetmusic || (singleplayergame && singleplayergame.game.gameOver))
+      musicManager.fadeoutall(3)
     currgameconfig = gamemode||(singleplayergame?.game.gameConfig)||new gameConfig()
 
     setScene(scenes.ingame)
@@ -194,6 +202,18 @@ function App() {
   }
 
   useEffect(()=>{
+    if(!loaded && !loaddebounce){
+      setloaddebounce(true)
+      setTimeout(async () => {
+        await music.init()
+        await sfxs.init()
+        setTimeout(async () => {
+          steloaded(true)
+        }, 1000);
+      }, 0);
+      return
+    }
+
     //every frame
     var updateHandle = setTimeout(everyFrame,1000/FPS)
 
@@ -225,15 +245,21 @@ function App() {
     //input management stuff and also R and Esc
     let keydown = (e)=>{
       if(e.code === "KeyR" && scene == scenes.ingame){
-        StartGame(debugu,currgameconfig);
+        StartGame(debugu,currgameconfig,false);
         return;
       }
       if(e.code === "Escape" && scene != scenes.start && scene != scenes.menu){
         if(lastScene == scenes.menu)
-          sfxs.PlayPBobject(sfxs.GetPitch(0,0).withspeed(0.2));
+          sfxs.PlayPBobject(sfxs.GetPitch(0,0));
         else
-          sfxs.PlayPBobject(sfxs.GetPitch(0,1).withspeed(0.2));
+          sfxs.PlayPBobject(sfxs.GetPitch(0,1));
         setScene(lastScene)
+        if(musicManager.playing)
+          musicManager.fadeoutpulse(10)
+        else{
+          musicManager.play(music.music[currgameconfig.music],true)
+          musicManager.fadeinall(10)
+        }
         return;
       }
 
@@ -291,8 +317,11 @@ function App() {
             StartGame(debugu,configs.allpc28);
           }}>play 7 pc</button>
           <button className='middleleft' style={{top:"80%",left:"10%",transform: "translate(0, -50%)"}} onClick={()=>{
+            StartGame(debugu,configs.fourwide);
+          }}>play fourwide</button>
+          <button className='middleleft' style={{top:"90%",left:"10%",transform: "translate(0, -50%)"}} onClick={()=>{
             setScene(scenes.menu)
-            sfxs.PlayPBobject(sfxs.GetPitch(0,0).withspeed(0.2));
+            sfxs.PlayPBobject(sfxs.GetPitch(0,0));
           }}>back</button>
         </div>
       </div>
@@ -307,7 +336,7 @@ function App() {
         <div className='canvaslike'>
           <button className='middleleft' style={{top:"60%",left:"10%",transform: "translate(0, -50%)"}} onClick={()=>{
             setScene(scenes.levelselect)
-            sfxs.PlayPBobject(sfxs.GetPitch(2,1).withspeed(0.2));
+            sfxs.PlayPBobject(sfxs.GetPitch(2,1));
           }}>level select</button>
           <button className='middleleft' style={{top:"50%",left:"10%",transform: "translate(0, -50%)"}} onClick={()=>{
             StartGame(debugu,currgameconfig);
@@ -324,11 +353,12 @@ function App() {
   return (
     <div className="App">
       <TextDisplay ref={debugu}/>
-      <p>Sul|fir</p>
-      <button onClick={()=>{
+      <p>Sul|fir</p>{
+        loaded?<button onClick={()=>{
         setScene(scenes.menu)
         OnStart()
-      }}>start</button>
+      }}>start</button>:<div>loading</div>
+      }
     </div>
   );
 }

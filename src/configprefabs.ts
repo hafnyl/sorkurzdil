@@ -119,6 +119,7 @@ export default class configprefabs{
         _gameConfig.warlockwounds = 20
         _gameConfig.keeplastlineclear = true;
         _gameConfig.woundsChoice = new LinesGenerator(new Damnation())
+        _gameConfig.difficultlinecleartype = difficultlinecleartype.tech
 
         _gameConfig.initialisegarbage = [
         new garbagePacket(1),
@@ -313,6 +314,15 @@ export default class configprefabs{
         _gameConfig.backfire = 1
         //_gameConfig.garbageripen = 8000
         _gameConfig.name = "puyolike decheese backfire"
+        
+        return _gameConfig
+    }
+
+    static get fourwide(){
+        let _gameConfig = new gameConfig()
+
+        _gameConfig.matrixConfig.width = 4
+        _gameConfig.name = "4w"
         
         return _gameConfig
     }

@@ -12,6 +12,7 @@ export type lineclearalert={
     lodge:boolean,
     morph:boolean,
     combo:number,
+    b2b:number,
 }
 
 export type otheralert={

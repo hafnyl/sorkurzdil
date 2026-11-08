@@ -13,6 +13,16 @@ export enum sfx{
     noise0,
     noise1,
     noise2,
+    whistle0,
+    whistle1,
+    crunch0,
+    crunch1,
+    crunch2,
+    crunch3,
+    riff0,
+    riff1,
+    riff2,
+    riff3,
 }
 
 export class playback {
@@ -22,7 +32,7 @@ export class playback {
     playduration:number|undefined
 
     speed=1
-    volume=0.5
+    volume=1
 
     constructor(src:string,starttime=0,playduration?:number,volume=0.5,playbackrate=1){
         this.src = src;
@@ -38,6 +48,12 @@ export class playback {
         return robot;
     }
 
+    withduration(duration:number){
+        const robot = clone(this);
+        robot.playduration = duration;
+        return robot;
+    }
+
     withvolume(volume:number){
         const robot = clone(this);
         robot.volume = volume;
@@ -46,72 +62,54 @@ export class playback {
 }
 
 export class audiovoices{
-    voices:HTMLAudioElement[];
-    timeoutreferences:number[]=[];
-    activevoice:number=0;
-    loadedvoices:number=0;
-    src:string;
+    static ctx:AudioContext = new window.AudioContext();
+    buffer:AudioBuffer;
 
-    constructor(src:string,voicecount:number){
-        this.voices = []
-        for (let i = 0; i < voicecount; i++) {
-            const a = new Audio(src)
-            a.load()
-            this.voices.push(a)
-            a.onload = ()=>{
-                this.loadedvoices+=1
-            }
-        }
-        this.src = src
+    constructor(buffer:AudioBuffer){
+        this.buffer = buffer
     }
 
-    play(pb:playback){
-        if(pb.src != this.src)
-            console.warn("wrong sourc");
-            
-        if(this.timeoutreferences[this.activevoice] !== undefined)
-            clearTimeout(this.timeoutreferences[this.activevoice])
-        const activevoice = this.voices[this.activevoice]
-        activevoice.currentTime = pb.starttime
-        activevoice.playbackRate = pb.speed
-        activevoice.volume = pb.volume
-        activevoice.play().catch((e)=>{
-            console.error(e)
-            activevoice.load()
-        })
-        if(pb.playduration)
-            this.timeoutreferences[this.activevoice] = setTimeout(()=>{
-                activevoice.pause()
-            }, pb.playduration / pb.speed * 1000)
+    static async fromsrc(src:string){
+        const r = await fetch(src)
+        const ab = await r.arrayBuffer()
+        const buffer = await audiovoices.ctx.decodeAudioData(ab)
+        return new audiovoices(buffer)
+    }
+
+    play(pb:playback,volume:number){
+        const source = audiovoices.ctx.createBufferSource()
+        source.buffer = this.buffer
+        source.playbackRate.value = pb.speed
+
+        const gain = audiovoices.ctx.createGain()
+        gain.gain.value = pb.volume * volume
+        gain.connect(audiovoices.ctx.destination)
+        source.connect(gain)
+
+        source.start(audiovoices.ctx.currentTime,pb.starttime,pb.playduration)
         
-        this.activevoice = (this.activevoice + 1) % this.voices.length
-        return activevoice
+        return source
     }
 }
 
 export default class sfxManager{
+    static sfxvolume = 2;
+
     static audiocache:{[key:string]:audiovoices}={};
 
     static PlayFile(src:string){
-        if(!this.audiocache[src]){
-            this.audiocache[src] = new audiovoices(src,2)
-            var audio = new Audio(src)
-            audio.play().catch((e)=>{
-                console.error(e)
-            })
-            return audio
-        }
-        return this.audiocache[src].play(new playback(src))
+        return this.PlayPBobject(new playback(src))
     }
     
     static PlayPBobject(pb:playback){
-        
         if(!this.audiocache[pb.src]){
-            this.audiocache[pb.src] = new audiovoices(pb.src,4)
+            this.Preloadsrc(pb.src)
+
             var audio = new Audio(pb.src)
             audio.currentTime = pb.starttime
+            audio.preservesPitch = false
             audio.playbackRate = pb.speed
-            audio.volume = pb.volume
+            audio.volume = Math.min(pb.volume * this.sfxvolume,1)
             
             audio.play().catch((e)=>{
                 console.error(e)
@@ -123,32 +121,48 @@ export default class sfxManager{
                 }, pb.playduration / pb.speed * 1000)
             return audio
         }
-        return this.audiocache[pb.src].play(pb)
+        return this.audiocache[pb.src].play(pb,this.sfxvolume)
     }
 
     private static GetPitchAny(inst:number,pitch:number){
         return new playback("sounds.wav",2.60870748299 * (inst * 4 + pitch),2.608)
     }
     
-    static GetPitch(inst:0|1|2|3|4|5,pitch:0|1|2|3){
+    static GetPitch(inst:0|1|2|3|4|5|6,pitch:0|1|2|3){
         return this.GetPitchAny(inst,pitch)
     }
     
-    static PlayPitch(inst:0|1|2|3|4|5,pitch:0|1|2|3){
+    static PlayPitch(inst:0|1|2|3|4|5|6,pitch:0|1|2|3){
         return this.PlayPBobject(this.GetPitchAny(inst,pitch))
     }
 
     static GetSFX(_sfx:sfx){
-        return this.GetPitchAny(6,_sfx)
+        return this.GetPitchAny(7,_sfx)
     }
     
     static PlaySfx(_sfx:sfx){
         return this.PlayPBobject(this.GetSFX(_sfx))
     }
 
-    static Preloadsrc(src:string,voicecount:number){
-        this.audiocache[src] = new audiovoices(src,voicecount)
+    static async Preloadsrc(src:string){
+        this.audiocache[src] = await audiovoices.fromsrc(src)
+    }
+
+    static Createsrc(src:string,buffer:AudioBuffer){
+        this.audiocache[src] = new audiovoices(buffer);
+    }
+
+    static async init(){
+        await sfxManager.Preloadsrc("sounds.wav")
+        await sfxManager.Preloadsrc("stopwatch.wav")
+
+        {
+            let buffer = audiovoices.ctx.createBuffer(1,audiovoices.ctx.sampleRate,audiovoices.ctx.sampleRate)
+            let data = buffer.getChannelData(0)
+            for (let i = 0; i < data.length; i++) {
+                data[i] = ((i-audiovoices.ctx.sampleRate)/audiovoices.ctx.sampleRate)**4
+            }
+            sfxManager.Createsrc("click",buffer)
+        }
     }
 }
-
-sfxManager.Preloadsrc("sounds.wav",16)

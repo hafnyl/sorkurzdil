@@ -9,6 +9,7 @@ import { SpinType, symmetry } from "./rotationsystems.ts";
 import { game } from "./sorkurzdil.ts";
 import gameFlags from "./flags.ts";
 import sfxs, { sfx, playback } from './sfxmanager.ts'
+import musicManager from "./musicmanager.ts";
 
 export type lockReport={
     spin:boolean,
@@ -95,7 +96,7 @@ export default class MovementManager{
                     if(this.game.gameConfig.simplescoring === simpleScoringSystems.guideline)
                         this.game.score += drop * 2;
                     if(drop >= 2)
-                        sfxs.PlayPBobject(sfxs.GetSFX(sfx.kick1).withspeed(4))
+                        sfxs.PlayPBobject(sfxs.GetSFX(sfx.gunshot1).withduration(0.02))
                     this.Lock(false,true);
                     break;
                 case Command.RotNull:
@@ -532,6 +533,7 @@ export default class MovementManager{
         if(slR.dies){
             this.game.gameOver = true;
             this.board.matrix.Die();
+            musicManager.fadeoutpulse(5)
         }
         if(slR.clutches){
             this.game.flags.otheralerts.push({
@@ -707,10 +709,10 @@ export default class MovementManager{
         if(this.game.gameConfig.matrixConfig.verticallineclears && !this.board.PieceStrictlyInBounds(vector2.zero,this.board.activepiece,this.board.activeposition))
             return
 
-        if(earlylock)
-            sfxs.PlayPBobject(sfxs.GetSFX(sfx.noise2).withspeed(4))
-        else
-            sfxs.PlayPBobject(sfxs.GetSFX(sfx.kick2).withspeed(8))
+        //if(earlylock)
+        //    sfxs.PlayPBobject(sfxs.GetSFX(sfx.noise2).withspeed(8))
+        //else
+        //    sfxs.PlayPBobject(new playback("click"))
 
 
         var [spin, mini, immobile] = this.SpinDetection()
