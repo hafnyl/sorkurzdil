@@ -19,7 +19,6 @@ import { tileModels } from './tilemodels.ts';
 import sfxs, { sfx, playback } from './sfxmanager.ts'
 import ImageRenderer, { images } from './imagemanager.ts';
 import musicManager, { music } from './musicmanager.ts';
-import { wait } from '@testing-library/user-event/dist/utils/index';
 
 const FPS = 120;
 
@@ -64,6 +63,11 @@ _gameConfig.debug = true;
 //_gameConfig.Splice(configs.m123)
 
 _gameConfig.stridefulfirstpiece = true
+_gameConfig.name = "nonrendering"
+_gameConfig.matrixConfig.nonrendering = true
+_gameConfig.seed = Number.MAX_SAFE_INTEGER
+
+
 //_gameConfig.height = 6
 
 _userConfig.boardGreying = false

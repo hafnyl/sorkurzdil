@@ -610,8 +610,10 @@ export class rendering {
     }
 
     DrawUI(){
-        this.DrawQueue();
-        this.DrawHold();
+        if (!this.game.gameConfig.matrixConfig.nonrendering || this.game.gameOver){
+            this.DrawQueue();
+            this.DrawHold();
+        }
 
         this.DrawInfo();
     }

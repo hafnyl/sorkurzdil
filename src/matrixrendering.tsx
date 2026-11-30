@@ -212,7 +212,7 @@ export default class MatrixRendering {
         this.ctx.globalAlpha = 1
         this.ctx.fillStyle = palette.one.toHex();
 
-        if(!this.game.gameOver){
+        if(!this.game.gameConfig.matrixConfig.nonrendering && !this.game.gameOver){
             var [danger,dangercolour] = this.Danger();
 
             if(danger > 0){
@@ -506,18 +506,22 @@ export default class MatrixRendering {
 
     DrawBoard(){
         this.DrawMatrixBackground();
-        this.DrawMatrix();
+
+        if (!this.game.gameConfig.matrixConfig.nonrendering || this.game.gameOver)
+            this.DrawMatrix();
 
         this.DrawHealth();
         this.DrawGarbageQueue();
         
-        if(!this.game.gameOver && this.game.gameConfig.drawGhost)
-            this.DrawGhost();
+        if (!this.game.gameConfig.matrixConfig.nonrendering || this.game.gameOver){
+            if(!this.game.gameOver && this.game.gameConfig.drawGhost)
+                this.DrawGhost();
 
-        this.DrawActivePiece();
+            this.DrawActivePiece();
 
-        if(!this.game.gameOver && this.Danger()[0] > 0)
-            this.DrawHazards();
+            if(!this.game.gameOver && this.Danger()[0] > 0)
+                this.DrawHazards();
+        }
 
         if(this.game.flags.sprintbar > 0 && this.game.flags.sprintbar < this.board.matrix.height && this.game.flags.sprintbar == this.game.flags.limbobar)
             this.DrawBar(this.game.flags.sprintbar, palette.tri)
@@ -545,6 +549,8 @@ export default class MatrixRendering {
     targetshake = 0;
 
     dosomestuffandthenTranslation(deltaTime:number){
+        if (this.game.gameConfig.matrixConfig.nonrendering)
+            return;
        
         //sets the targets
         if(!this.game.gameOver){

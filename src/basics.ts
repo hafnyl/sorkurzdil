@@ -352,13 +352,17 @@ export class Randomiser{
   }
 
   next(){
+    return this.nextint() / (2 ** 31) % 1
+  }
+
+  nextint(){
     var t = this.x3;
     var s = this.x0;
     [this.x3,this.x2,this.x1] = [this.x2,this.x1,s];
     t ^= t << 11;
     t ^= t >>8;
     this.x0 = t ^ s ^ (s >> 19)
-    return this.x0 / (2 ** 31) % 1
+    return this.x0
   }
 
 }
