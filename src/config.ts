@@ -389,6 +389,8 @@ export class matrixConfig{
     width=10;
     height=20;
 
+    nonrendering = false;
+
     extendheight = -1; // how high above the height youre allowed to place pieces / youre allowed to move pieces into (-1 is infinite)
     lowvanishingpoint = 2; // how low below 0 youre allowed to place pieces before they get visually cut off or its counted as falling into the void
     dynamicvanishingpoint = false; // start measuring low vanishing point from the lowest tile
@@ -417,6 +419,8 @@ export class boardConfig{
 export class gameConfig{
     name="default";
     music="tonogenesis";
+
+    seed?:number;
 
     matrixConfig=new matrixConfig();
     boardConfig =new boardConfig();

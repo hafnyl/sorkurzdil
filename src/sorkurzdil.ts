@@ -1,5 +1,5 @@
 import { levelsGravities, stridenames } from './roms.ts'
-import { clone, colour3, modular, vector2 } from './basics.ts'
+import { clone, colour3, modular, Randomiser, vector2 } from './basics.ts'
 import { difficultlinecleartype, cameraMode, Command, gameConfig, garbagePacket, levelling, simplescoring, userConfig, wavetype, b2btype, attackingFunctions } from './config.ts';
 import InputManager from './inputmanager.ts'
 import { board, matrix, tile } from './board.ts'
@@ -97,12 +97,13 @@ export class gameManager{
 
     garbageQueue:garbagePacket[]=[];
 
-    constructor(debugDisplay:ReactElement,_gameConfig?:gameConfig,_userConfig?:userConfig,inputManager?:InputManager,seed:number=Date.now()){
+    constructor(debugDisplay:ReactElement,_gameConfig?:gameConfig,_userConfig?:userConfig,inputManager?:InputManager,seed?:number){
         this.debugDisplay = debugDisplay
-
         
         _gameConfig = clone(_gameConfig)||new gameConfig();
         _userConfig = clone(_userConfig)||new userConfig();
+
+        const seeder = new Randomiser(seed || _gameConfig.seed || Date.now())
 
         if(_gameConfig.forcehandling){
             _userConfig.arr = _gameConfig.arr;
@@ -122,7 +123,7 @@ export class gameManager{
             this.game2 = new game(_gameConfig,_userConfig,this.inputManager,this.board);
 
         this.pieceChoice = clone(_gameConfig.pieceChoice);
-        this.pieceChoice.Seed(seed)
+        this.pieceChoice.Seed(seeder.nextint())
         this.pieceChoice.startstride = _gameConfig.stridefulfirstpiece
         this.pieceChoice.Cull(_gameConfig.matrixConfig.width)
 
@@ -152,12 +153,12 @@ export class gameManager{
             _gameConfig.gravity = levelsGravities[Math.min(levelsGravities.length-1,this.game.levels)]
 
         this.garbageGeneration = _gameConfig.garbageChoice || new LinesGenerator(new StraightsLines())
-        this.garbageGeneration.Seed(seed)
+        this.garbageGeneration.Seed(seeder.nextint())
         this.currentgenerator = this.garbageGeneration
         this.woundGeneration = _gameConfig.woundsChoice || new LinesGenerator(new MessyLines())
-        this.woundGeneration.Seed(seed)
+        this.woundGeneration.Seed(seeder.nextint())
         this.cheeseChoice = _gameConfig.cheeseChoice || new LinesGenerator(new MessyLines())
-        this.cheeseChoice.Seed(seed)
+        this.cheeseChoice.Seed(seeder.nextint())
 
         this.game.inputManager.onKeyDown.push((command:Command)=>{
             if(this.game.gameOver || !this.game.gameOn) return;

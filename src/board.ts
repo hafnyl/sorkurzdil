@@ -582,6 +582,9 @@ export class matrix{
     }
 
     Die(){
+        if(this.matrixConfig.nonrendering)
+            return;
+
         const nonempties = this.GetAllRenderablePositions()
         for(const i of nonempties){
             const tile = this.GetTile(i)

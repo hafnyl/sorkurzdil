@@ -5,6 +5,7 @@ known bugs
 
 ~~if a bug is easily encountered and recreatable i would probably have fixed it by now~~
 - lag happens every now and then and i dont know why
+    - maybe related but when im on my macbook (horible device) it lags but only if you escape and start a new game and after ????
 - if you dont reset the input manager sometimes theres no activepiece for some reason (and rotating throws an error) even though rotating is okay
 - every now and then for no reason some number becomes nan and it looked ugly so when that happens i made the game crash (i think i fixed it but i dont know how to intentionally recreate the bug)
     - when softdrop is held the piece can jump up multiple blocks and never lock (something causes gravityelapsed to become nan)
