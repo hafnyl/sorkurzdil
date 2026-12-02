@@ -244,6 +244,6 @@ export class music{
     }
 
     static async init(){
-        await music.loadsrcshorthand("sulphur")
+        await music.loadsrcshorthand("tonogenesis")
     }
 }

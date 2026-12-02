@@ -161,7 +161,7 @@ function OnStart(){
   starttime = Date.now();
   sfxs.PlayPBobject(sfxs.GetPitch(2,0).withspeed(0.5))
   //sfxs.PlayPBobject(sfxs.GetSFX(sfx.noise0).withspeed(1))
-  musicManager.play(music.music["sulphur"],true)
+  musicManager.play(music.music["tonogenesis"],true)
 }
 
 var currgameconfig = new gameConfig();

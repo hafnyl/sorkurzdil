@@ -416,7 +416,7 @@ export class boardConfig{
 
 export class gameConfig{
     name="default";
-    music="sulphur";
+    music="tonogenesis";
 
     matrixConfig=new matrixConfig();
     boardConfig =new boardConfig();
